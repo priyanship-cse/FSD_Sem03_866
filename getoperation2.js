@@ -5,7 +5,7 @@ app.use(express.json());
 
 let students = [
     { id: 1, name: "Priyanshi", branch: "CSE" },
-    { id: 2, name: "Aman", branch: "IT" }
+    { id: 2, name: "Prashant", branch: "IT" }
 ];
 
 // GET request
