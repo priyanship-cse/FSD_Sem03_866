@@ -12,7 +12,7 @@ let students = [
     {
         id: 2,
         name: "Nishu",
-        branch: "IT"
+        branch: "IT core"
     }
 ];
 
