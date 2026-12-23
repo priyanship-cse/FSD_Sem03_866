@@ -9,7 +9,7 @@ let students = [
     {
         id: 1,
         name: "Priyanshi",
-        branch: "CSE"
+        branch: "CS"
     },
     {
         id: 2,
