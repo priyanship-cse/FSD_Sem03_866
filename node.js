@@ -1,4 +1,4 @@
-const a = [1,2,3,45,68,7,8,9,11];
+const a = [1,2,36,45,68,7,8,9,11];
 for(let i = 0; i < a.length; i++) {
    console.log(a[i]);clear
 
