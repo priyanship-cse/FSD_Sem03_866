@@ -1,0 +1,371 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  UNDER_VERIFICATION
+  DOCUMENT_REQUIRED
+  PROCESSING
+  APPROVED
+  REJECTED
+  COMPLETED
+}
+
+enum ComplaintStatus {
+  SUBMITTED
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+  REJECTED
+}
+
+enum ComplaintPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum NotificationType {
+  APPLICATION_UPDATE
+  COMPLAINT_UPDATE
+  ANNOUNCEMENT
+  REMINDER
+  SYSTEM
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique // CITIZEN, OFFICER, ADMIN, SUPER_ADMIN
+  description String?
+  permissions Json     @default("[]")
+  users       User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id               String         @id @default(cuid())
+  fullName         String
+  email            String         @unique
+  phone            String?        @unique
+  passwordHash     String
+  state            String?
+  district         String?
+  address          String?
+  pincode          String?
+  dateOfBirth      DateTime?
+  gender           String?
+  avatarUrl        String?
+  isActive         Boolean        @default(true)
+  isEmailVerified  Boolean        @default(false)
+  resetToken       String?
+  resetTokenExpiry DateTime?
+  roleId           String
+  role             Role           @relation(fields: [roleId], references: [id])
+  departmentId     String?
+  department       Department?    @relation(fields: [departmentId], references: [id])
+  applications     Application[]
+  complaints       Complaint[]
+  savedSchemes     SavedScheme[]
+  savedJobs        SavedJob[]
+  documents        Document[]
+  notifications    Notification[]
+  activities       UserActivity[]
+  auditLogs        AuditLog[]
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([email])
+  @@index([roleId])
+}
+
+model Department {
+  id           String              @id @default(cuid())
+  name         String              @unique
+  code         String              @unique
+  description  String?
+  ministry     String?
+  contactEmail String?
+  contactPhone String?
+  websiteUrl   String?
+  isActive     Boolean             @default(true)
+  officers     User[]
+  schemes      GovernmentScheme[]
+  services     GovernmentService[]
+  applications Application[]
+  complaints   Complaint[]
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+}
+
+model SchemeCategory {
+  id          String             @id @default(cuid())
+  name        String             @unique
+  slug        String             @unique
+  description String?
+  icon        String?
+  schemes     GovernmentScheme[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model GovernmentScheme {
+  id                String         @id @default(cuid())
+  title             String
+  slug              String         @unique
+  summary           String
+  description       String
+  benefits          String
+  eligibility       String
+  requiredDocuments String[]
+  applicationMode   String         @default("Online / Offline")
+  officialUrl       String?
+  state             String         @default("All India")
+  isCentral         Boolean        @default(true)
+  isActive          Boolean        @default(true)
+  isDemoData        Boolean        @default(true)
+  deadline          DateTime?
+  categoryId        String
+  category          SchemeCategory @relation(fields: [categoryId], references: [id])
+  departmentId      String
+  department        Department     @relation(fields: [departmentId], references: [id])
+  savedBy           SavedScheme[]
+  applications      Application[]
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([categoryId])
+  @@index([departmentId])
+  @@index([state])
+}
+
+model SavedScheme {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schemeId  String
+  scheme    GovernmentScheme @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+  createdAt DateTime         @default(now())
+
+  @@unique([userId, schemeId])
+}
+
+model GovernmentJob {
+  id               String     @id @default(cuid())
+  title            String
+  slug             String     @unique
+  organization     String
+  advtNumber       String?
+  category         String     // UPSC, SSC, Banking, Railways, State PSC, Defence, Teaching
+  qualification    String
+  vacancies        Int        @default(1)
+  salaryRange      String?
+  ageLimit         String?
+  location         String     @default("All India")
+  description      String
+  applicationFee   String?
+  officialUrl      String?
+  startDate        DateTime?
+  lastDate         DateTime
+  examDate         DateTime?
+  isActive         Boolean    @default(true)
+  isDemoData       Boolean    @default(true)
+  savedBy          SavedJob[]
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  @@index([category])
+  @@index([lastDate])
+}
+
+model SavedJob {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobId     String
+  job       GovernmentJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([userId, jobId])
+}
+
+model GovernmentService {
+  id                String        @id @default(cuid())
+  name              String
+  slug              String        @unique
+  category          String        // Identity, Certificates, Transport, Revenue, Municipal, Utilities
+  description       String
+  requiredDocuments String[]
+  processingTime    String
+  fee               String        @default("Free / Nominal")
+  portalUrl         String?
+  state             String        @default("All India")
+  isOnline          Boolean       @default(true)
+  isActive          Boolean       @default(true)
+  isDemoData        Boolean       @default(true)
+  departmentId      String
+  department        Department    @relation(fields: [departmentId], references: [id])
+  applications      Application[]
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@index([category])
+  @@index([departmentId])
+}
+
+model Application {
+  id              String                     @id @default(cuid())
+  trackingNumber  String                     @unique
+  title           String
+  applicantName   String
+  applicantPhone  String?
+  referenceNumber String?
+  notes           String?
+  status          ApplicationStatus          @default(SUBMITTED)
+  submittedAt     DateTime                   @default(now())
+  userId          String
+  user            User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId    String?
+  department      Department?                @relation(fields: [departmentId], references: [id])
+  schemeId        String?
+  scheme          GovernmentScheme?          @relation(fields: [schemeId], references: [id])
+  serviceId       String?
+  service         GovernmentService?         @relation(fields: [serviceId], references: [id])
+  statusHistory   ApplicationStatusHistory[]
+  documents       Document[]
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@index([trackingNumber])
+}
+
+model ApplicationStatusHistory {
+  id            String            @id @default(cuid())
+  applicationId String
+  application   Application       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  status        ApplicationStatus
+  description   String
+  updatedBy     String
+  changedAt     DateTime          @default(now())
+
+  @@index([applicationId])
+}
+
+model Complaint {
+  id              String                   @id @default(cuid())
+  trackingId      String                   @unique
+  subject         String
+  description     String
+  category        String
+  location        String?
+  priority        ComplaintPriority        @default(MEDIUM)
+  status          ComplaintStatus          @default(SUBMITTED)
+  resolutionNotes String?
+  resolvedAt      DateTime?
+  userId          String
+  user            User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId    String
+  department      Department               @relation(fields: [departmentId], references: [id])
+  statusHistory   ComplaintStatusHistory[]
+  documents       Document[]
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  @@index([userId])
+  @@index([departmentId])
+  @@index([trackingId])
+  @@index([status])
+}
+
+model ComplaintStatusHistory {
+  id          String          @id @default(cuid())
+  complaintId String
+  complaint   Complaint       @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  status      ComplaintStatus
+  description String
+  updatedBy   String
+  changedAt   DateTime        @default(now())
+
+  @@index([complaintId])
+}
+
+model Document {
+  id            String       @id @default(cuid())
+  title         String
+  documentType  String       // Aadhaar, PAN, Income Certificate, Domicile, Evidence, Other
+  fileName      String
+  filePath      String
+  mimeType      String
+  fileSize      Int
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applicationId String?
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  complaintId   String?
+  complaint     Complaint?   @relation(fields: [complaintId], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+
+  @@index([userId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      NotificationType @default(SYSTEM)
+  link      String?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead])
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  category  String   @default("General")
+  isPinned  Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  createdBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model UserActivity {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action    String
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}

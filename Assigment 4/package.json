@@ -1,0 +1,18 @@
+{
+  "ticket": {
+    "pnr": "1001",
+    "train": {
+      "trainNumber": "12001",
+      "name": "Shatabdi Express",
+      "source": "Delhi",
+      "destination": "Lucknow"
+    },
+    "passenger": {
+      "id": "1",
+      "name": "Priyanshi",
+      "age": 21
+    },
+    "seatClass": "AC_3",
+    "status": "CONFIRMED"
+  }
+}

@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --gt-navy: #142B4F;
+    --gt-saffron: #F59E0B;
+    --gt-teal: #0F9D8A;
+    --gt-bg: #F5F7FA;
+  }
+
+  body {
+    background-color: #F5F7FA;
+    color: #0f172a;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+}
